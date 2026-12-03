@@ -1,0 +1,14 @@
+{
+  "name": "bijoux-store",
+  "version": "1.0.0",
+  "description": "Petite boutique de bijoux avec panier et paiement Stripe Checkout",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^5.2.1",
+    "stripe": "^22.2.0"
+  }
+}

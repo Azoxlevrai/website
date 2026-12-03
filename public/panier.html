@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Votre Panier - Éclat</title>
+    <style>
+        /* Structure pour forcer le Footer en bas */
+        html, body { height: 100%; margin: 0; padding: 0; }
+        body { display: flex; flex-direction: column; font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #faf8f5; color: #333; }
+        
+        main { flex: 1; display: flex; justify-content: center; padding: 40px 20px; }
+        
+        /* Design du conteneur du panier */
+        .cart-container { background: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); width: 100%; max-width: 800px; height: fit-content;}
+        .cart-container h2 { border-bottom: 2px solid #eaeaea; padding-bottom: 15px; margin-top: 0; color: #333;}
+        
+        /* Design d'une ligne d'article */
+        .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; border-bottom: 1px solid #eaeaea; flex-wrap: wrap; gap: 15px;}
+        .item-info { flex: 1; min-width: 200px;}
+        .item-info h4 { margin: 0 0 5px 0; font-size: 1.1em;}
+        .item-info p { margin: 0; color: #777; font-size: 0.9em; }
+        
+        /* Boutons de quantité */
+        .item-controls { display: flex; align-items: center; gap: 10px; }
+        .qty-btn { background: #f9f9f9; border: 1px solid #ddd; padding: 5px 12px; cursor: pointer; border-radius: 4px; font-weight: bold; font-size: 1.1em; transition: background 0.2s;}
+        .qty-btn:hover { background: #eaeaea; }
+        .qty-display { font-weight: bold; min-width: 25px; text-align: center; }
+        
+        /* Prix et Suppression */
+        .item-price { font-weight: bold; color: #c5a059; min-width: 100px; text-align: right; font-size: 1.2em;}
+        .delete-btn { background: #ffebeb; color: #d9534f; border: none; padding: 10px; cursor: pointer; border-radius: 4px; margin-left: 10px; transition: background 0.2s;}
+        .delete-btn:hover { background: #ffd6d6; }
+        
+        /* Zone de paiement (Total et Bouton) */
+        .checkout-section { margin-top: 30px; display: flex; flex-direction: column; align-items: flex-end; }
+        .total { font-size: 1.6em; font-weight: bold; margin-bottom: 20px; }
+        .total span { color: #c5a059; }
+        
+        .pay-btn { background-color: #c5a059; color: #fff; border: none; padding: 15px 30px; cursor: pointer; border-radius: 4px; font-size: 1.1em; font-weight: bold; text-transform: uppercase; transition: transform 0.2s, background-color 0.2s; width: 100%; max-width: 400px; box-shadow: 0 4px 10px rgba(197, 160, 89, 0.3);}
+        .pay-btn:hover { background-color: #a88544; transform: translateY(-2px);}
+        .pay-btn:disabled { background-color: #ccc; cursor: not-allowed; box-shadow: none; transform: none;}
+        
+        .empty-cart { text-align: center; padding: 50px 20px; color: #777; font-size: 1.1em;}
+        
+        /* Responsive Mobile */
+        @media (max-width: 600px) {
+            .cart-item { flex-direction: column; align-items: flex-start; }
+            .item-controls { width: 100%; justify-content: space-between; margin-top: 10px;}
+            .item-price { text-align: left; margin-top: 10px;}
+            .checkout-section { align-items: center; text-align: center;}
+            .pay-btn { max-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Emplacement pour le Header -->
+    <div id="app-header"></div>
+
+    <main>
+        <div class="cart-container">
+            <h2>Votre Panier</h2>
+            
+            <!-- C'est ici que le Javascript va injecter les bijoux -->
+            <div id="cart-items">
+                <div class="empty-cart">Chargement de votre panier...</div>
+            </div>
+            
+            <div class="checkout-section">
+                <div class="total">Total: <span id="cart-total-price">0</span> <span>€</span></div>
+                <!-- Le bouton qui appellera payment.js -->
+                <button id="checkout-button" class="pay-btn" style="display: none;">Procéder au paiement sécurisé</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Emplacement pour le Footer -->
+    <div id="app-footer"></div>
+
+    <!-- 1. ON CHARGE LE SCRIPT DE PAIEMENT -->
+    <script src="/payment.js"></script>
+
+    <!-- 2. ON CHARGE LA LOGIQUE LOCALE DU PANIER -->
+    <script>
+        // Récupération de la mémoire
+        let panier = JSON.parse(localStorage.getItem('eclat_panier')) || [];
+
+        // Fonction de notification esthétique (partagée avec payment.js)
+        function afficherMessage(message, type = "success") {
+            const oldBox = document.getElementById('toast-message');
+            if (oldBox) oldBox.remove();
+
+            const box = document.createElement('div');
+            box.id = 'toast-message';
+            box.style.position = 'fixed';
+            box.style.top = '100px';
+            box.style.left = '50%';
+            box.style.transform = 'translate(-50%, -20px)';
+            box.style.backgroundColor = type === "success" ? '#4CAF50' : '#F44336';
+            box.style.color = 'white';
+            box.style.padding = '15px 30px';
+            box.style.borderRadius = '8px';
+            box.style.zIndex = '999999';
+            box.style.boxShadow = '0 10px 30px rgba(0,0,0,0.2)';
+            box.style.fontWeight = 'bold';
+            box.style.opacity = '0';
+            box.style.transition = 'all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55)';
+            box.innerText = message;
+            
+            document.body.appendChild(box);
+            
+            requestAnimationFrame(() => {
+                box.style.transform = 'translate(-50%, 0)';
+                box.style.opacity = '1';
+            });
+
+            setTimeout(() => {
+                box.style.transform = 'translate(-50%, -20px)';
+                box.style.opacity = '0';
+                setTimeout(() => box.remove(), 300);
+            }, 3000);
+        }
+
+        // On rend cette fonction globale pour que payment.js puisse l'utiliser en cas d'erreur
+        window.afficherMessage = afficherMessage;
+
+        // Met à jour la pastille rouge dans le header de navigation
+        function majInterfacePanier() {
+            const countElem = document.getElementById('cart-count');
+            if (countElem) {
+                const totalItems = panier.reduce((sum, item) => sum + item.quantite, 0);
+                countElem.innerText = totalItems;
+            }
+        }
+
+        // Fonction principale qui dessine le panier à l'écran
+        function rendrePanier() {
+            const container = document.getElementById('cart-items');
+            const checkoutBtn = document.getElementById('checkout-button');
+            
+            // Cas 1 : Le panier est vide
+            if (panier.length === 0) {
+                container.innerHTML = '<div class="empty-cart">Votre panier est vide.<br><br><a href="/" style="color: #c5a059; text-decoration: none; font-weight: bold; border: 1px solid #c5a059; padding: 10px 20px; border-radius: 4px; display: inline-block; margin-top: 15px;">Retourner à la boutique</a></div>';
+                document.getElementById('cart-total-price').innerText = '0';
+                checkoutBtn.style.display = 'none';
+                return;
+            }
+
+            // Cas 2 : Il y a des articles
+            let html = '';
+            let total = 0;
+
+            panier.forEach(item => {
+                total += item.prix * item.quantite;
+                html += `
+                    <div class="cart-item">
+                        <div class="item-info">
+                            <h4>${item.nom}</h4>
+                            <p>${item.prix} € l'unité</p>
+                        </div>
+                        <div class="item-controls">
+                            <button class="qty-btn" onclick="modifierQuantite('${item.id}', -1)">-</button>
+                            <span class="qty-display">${item.quantite}</span>
+                            <button class="qty-btn" onclick="modifierQuantite('${item.id}', 1)">+</button>
+                        </div>
+                        <div class="item-price">${item.prix * item.quantite} €</div>
+                        <button class="delete-btn" onclick="supprimerItem('${item.id}')" title="Supprimer">🗑️</button>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+            document.getElementById('cart-total-price').innerText = total;
+            
+            // On affiche le bouton de paiement
+            checkoutBtn.style.display = 'inline-block';
+            
+            // CÂBLAGE DU BOUTON : On le relie à la fonction située dans payment.js
+            checkoutBtn.onclick = null; // Nettoyage de sécurité
+            checkoutBtn.onclick = function() {
+                if (typeof window.procederAuPaiement === 'function') {
+                    window.procederAuPaiement();
+                } else {
+                    console.error("❌ ERREUR: La fonction procederAuPaiement() n'existe pas. payment.js est-il bien chargé ?");
+                    afficherMessage("Erreur critique : Module de paiement indisponible.", "error");
+                }
+            };
+        }
+
+        // Fonction pour changer les quantités (+ / -)
+        window.modifierQuantite = function(id, delta) {
+            const item = panier.find(i => i.id === id);
+            if (item) {
+                const nouvelleQuantite = item.quantite + delta;
+                
+                // Vérification du stock MAXIMUM
+                if (nouvelleQuantite > item.stock) {
+                    afficherMessage(`Stock maximum atteint (${item.stock} disponibles)`, "error");
+                    return;
+                }
+                
+                // Si la quantité tombe à 0, on supprime l'article
+                if (nouvelleQuantite > 0) {
+                    item.quantite = nouvelleQuantite;
+                } else {
+                    supprimerItem(id);
+                    return;
+                }
+                
+                // Sauvegarde et rafraichissement
+                localStorage.setItem('eclat_panier', JSON.stringify(panier));
+                rendrePanier();
+                majInterfacePanier();
+            }
+        };
+
+        // Fonction pour la corbeille
+        window.supprimerItem = function(id) {
+            panier = panier.filter(i => i.id !== id);
+            localStorage.setItem('eclat_panier', JSON.stringify(panier));
+            rendrePanier();
+            majInterfacePanier();
+        };
+
+        // Chargement du Header et Footer (Templates)
+        async function loadTemplates() {
+            try {
+                const response = await fetch('template.html');
+                const html = await response.text();
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+                document.getElementById('app-header').appendChild(doc.getElementById('site-header').content.cloneNode(true));
+                document.getElementById('app-footer').appendChild(doc.getElementById('site-footer').content.cloneNode(true));
+                
+                // On met à jour la pastille une fois le header injecté
+                majInterfacePanier();
+            } catch (error) { 
+                console.error("Erreur de chargement des templates:", error); 
+            }
+        }
+
+        // ==========================================
+        // DÉMARRAGE DE LA PAGE AU CHARGEMENT
+        // ==========================================
+        loadTemplates();
+        rendrePanier();
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+Nom: Collier Étoile
+Prix: 3500
+Type: Collier
+En stock: 3
+Reduction: 50

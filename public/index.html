@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Éclat - Bijoux Élégants</title>
+    <style>
+        /* Structure de page avec Footer collé en bas */
+        html, body { height: 100%; margin: 0; padding: 0; }
+        body { display: flex; flex-direction: column; font-family: 'Segoe UI', Tahoma, sans-serif; background-color: #faf8f5; color: #333; }
+        main { flex: 1; } /* Pousse le footer */
+
+        .hero { text-align: center; padding: 60px 20px; background-color: #f4eee6; }
+        .hero h2 { margin-top: 0; color: #333; }
+        
+        /* Grille Responsive pour les téléphones */
+        .products { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 30px; padding: 50px 20px; max-width: 1200px; margin: 0 auto; width: 100%; box-sizing: border-box;}
+        
+        .product-card { background: #ffffff; border: 1px solid #eaeaea; padding: 20px; text-align: center; border-radius: 8px; transition: transform 0.2s, box-shadow 0.2s; position: relative; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between;}
+        .product-card:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.08); }
+        .product-card img { width: 100%; height: 250px; object-fit: cover; border-radius: 4px; margin-bottom: 15px; }
+        .price { color: #c5a059; font-weight: bold; font-size: 1.3em; }
+        
+        /* Boutons */
+        button.action-btn { background-color: #333; color: #fff; border: none; padding: 12px 20px; cursor: pointer; border-radius: 4px; width: 100%; text-transform: uppercase; font-weight: bold; transition: background 0.2s; margin-top: 15px;}
+        button.action-btn:hover { background-color: #c5a059; }
+        button.disabled-btn { background-color: #ccc; cursor: not-allowed; color: #fff; border: none; padding: 12px 20px; width: 100%; border-radius: 4px; font-weight: bold; margin-top: 15px;}
+
+        /* ---- FENÊTRE MODALE (POP-UP) ---- */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.7); z-index: 1000; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.3s ease; backdrop-filter: blur(3px); }
+        .modal-overlay.show { opacity: 1; }
+        .modal-content { background: white; padding: 30px; border-radius: 12px; max-width: 500px; width: 90%; position: relative; max-height: 90vh; overflow-y: auto; box-shadow: 0 15px 40px rgba(0,0,0,0.3); }
+        .close-btn { position: absolute; top: 15px; right: 20px; font-size: 2em; color: #aaa; cursor: pointer; line-height: 1; transition: color 0.2s; }
+        .close-btn:hover { color: #333; }
+        
+        /* Carrousel d'images avec barre de défilement */
+        .modal-images { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 15px; margin-bottom: 20px; padding-bottom: 10px; scrollbar-width: thin; scrollbar-color: #c5a059 #f1f1f1; }
+        .modal-images img { width: 100%; height: 350px; object-fit: contain; border-radius: 8px; flex-shrink: 0; scroll-snap-align: center; background-color: #faf8f5;}
+        .modal-images::-webkit-scrollbar { height: 8px; }
+        .modal-images::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+        .modal-images::-webkit-scrollbar-thumb { background: #c5a059; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+    <div id="app-header"></div>
+
+    <main>
+        <div class="hero">
+            <h2>La collection intemporelle</h2>
+            <p>Découvrez nos pièces uniques, désormais disponibles sur notre site sécurisé.</p>
+        </div>
+
+        <div class="products" id="products-container">
+            <p style="text-align: center; width: 100%; color: #777;">Chargement de la collection...</p>
+        </div>
+
+        <!-- Structure de la Fenêtre Modale (Cachée par défaut) -->
+        <div id="product-modal" class="modal-overlay">
+            <div class="modal-content">
+                <span class="close-btn" onclick="fermerModal()">&times;</span>
+                <div id="modal-images" class="modal-images"></div>
+                <h2 id="modal-title" style="margin-top: 0;"></h2>
+                <div id="modal-info"></div>
+                <div id="modal-action"></div>
+            </div>
+        </div>
+    </main>
+
+    <div id="app-footer"></div>
+
+    <script>
+        // --- GESTION DU PANIER 100% LOCALE ---
+        let panier = JSON.parse(localStorage.getItem('eclat_panier')) || [];
+
+        function afficherMessage(message, type = "success") {
+            const oldBox = document.getElementById('toast-message');
+            if (oldBox) oldBox.remove();
+
+            const box = document.createElement('div');
+            box.id = 'toast-message';
+            box.style.position = 'fixed';
+            box.style.top = '100px';
+            box.style.left = '50%';
+            box.style.transform = 'translate(-50%, -20px)';
+            box.style.backgroundColor = type === "success" ? '#4CAF50' : '#F44336';
+            box.style.color = 'white';
+            box.style.padding = '15px 30px';
+            box.style.borderRadius = '8px';
+            box.style.zIndex = '999999';
+            box.style.boxShadow = '0 10px 30px rgba(0,0,0,0.2)';
+            box.style.fontWeight = 'bold';
+            box.style.opacity = '0';
+            box.style.transition = 'all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55)';
+            box.innerText = message;
+            
+            document.body.appendChild(box);
+            
+            requestAnimationFrame(() => {
+                box.style.transform = 'translate(-50%, 0)';
+                box.style.opacity = '1';
+            });
+
+            setTimeout(() => {
+                box.style.transform = 'translate(-50%, -20px)';
+                box.style.opacity = '0';
+                setTimeout(() => box.remove(), 300);
+            }, 3000);
+        }
+
+        window.majInterfacePanier = function() {
+            const countElem = document.getElementById('cart-count');
+            if (countElem) {
+                const totalItems = panier.reduce((sum, item) => sum + item.quantite, 0);
+                countElem.innerText = totalItems;
+                countElem.parentElement.style.transform = 'scale(1.1)';
+                setTimeout(() => {
+                    if(countElem.parentElement) countElem.parentElement.style.transform = 'scale(1)';
+                }, 200);
+            }
+        };
+
+        window.ajouterAuPanier = function(id, nomEncode, prix, stock) {
+            const nom = decodeURIComponent(nomEncode);
+            const itemIndex = panier.findIndex(i => i.id === id);
+            
+            if (itemIndex > -1) {
+                if (panier[itemIndex].quantite < stock) {
+                    panier[itemIndex].quantite++;
+                    afficherMessage(nom + " : quantité augmentée !");
+                } else {
+                    afficherMessage("Stock maximum (" + stock + ") atteint.", "error");
+                }
+            } else {
+                if (stock > 0) {
+                    panier.push({ id, nom, prix, quantite: 1, stock });
+                    afficherMessage(nom + " ajouté au panier !");
+                } else {
+                    afficherMessage("Produit en rupture.", "error");
+                }
+            }
+            // Enregistrement local
+            localStorage.setItem('eclat_panier', JSON.stringify(panier));
+            majInterfacePanier();
+        };
+
+        // Chargement du Header et Footer
+        async function loadTemplates() {
+            try {
+                const response = await fetch('template.html');
+                const html = await response.text();
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+                document.getElementById('app-header').appendChild(doc.getElementById('site-header').content.cloneNode(true));
+                document.getElementById('app-footer').appendChild(doc.getElementById('site-footer').content.cloneNode(true));
+                
+                // NOUVEAU: Mettre à jour la pastille panier dès que le header est injecté
+                majInterfacePanier();
+            } catch (error) { console.error("Erreur templates:", error); }
+        }
+        loadTemplates();
+
+        // Stockage global des bijoux pour la modale
+        let catalogueBijoux = [];
+
+        async function loadBijoux() {
+            try {
+                const response = await fetch('/api/bijoux');
+                catalogueBijoux = await response.json();
+                const container = document.getElementById('products-container');
+                
+                if (catalogueBijoux.length === 0) {
+                    container.innerHTML = '<p style="text-align: center; width: 100%;">Aucun bijou en vente.</p>';
+                    return;
+                }
+
+                container.innerHTML = '';
+
+                catalogueBijoux.forEach(bijou => {
+                    const inStock = bijou.stock > 0;
+                    
+                    // SÉCURISATION ABSOLUE : on encode le nom en URL-safe pour éviter de casser la balise HTML
+                    const nomEncode = encodeURIComponent(bijou.nom);
+                    
+                    // STOP PROPAGATION est crucial ici : ça empêche le clic du bouton d'ouvrir aussi la modale
+                    const btnHtml = inStock 
+                        ? `<button class="action-btn" onclick="event.stopPropagation(); ajouterAuPanier('${bijou.id}', '${nomEncode}', ${bijou.prix}, ${bijou.stock})">Ajouter au panier</button>`
+                        : `<button class="disabled-btn" disabled>Épuisé</button>`;
+                    
+                    const stockText = inStock 
+                        ? `<span style="color: #4CAF50; font-size: 0.8em; font-weight: bold;">En stock : ${bijou.stock}</span>`
+                        : `<span style="color: #F44336; font-size: 0.8em; font-weight: bold;">Rupture de stock</span>`;
+
+                    const macaronReduction = bijou.reduction 
+                        ? `<div style="position: absolute; top: 10px; right: 10px; background-color: #F44336; color: white; padding: 5px 10px; border-radius: 20px; font-weight: bold; font-size: 0.8em; z-index: 10;">-${bijou.reduction}%</div>` 
+                        : '';
+                        
+                    const affichagePrix = bijou.reduction
+                        ? `<p class="price"><span style="text-decoration: line-through; color: #aaa; font-size: 0.7em; margin-right: 8px;">${bijou.prixAncien} €</span>${bijou.prix} €</p>`
+                        : `<p class="price">${bijou.prix} €</p>`;
+
+                    // On utilise bijou.images[0] pour afficher la première image du tableau
+                    const card = `
+                        <div class="product-card" onclick="ouvrirModal('${bijou.id}')">
+                            ${macaronReduction}
+                            <img src="${bijou.images[0]}" alt="${bijou.nom}">
+                            <h3 style="margin: 10px 0 5px 0;">${bijou.nom}</h3>
+                            <p style="color: #777; margin: 0;">${bijou.type}</p>
+                            ${affichagePrix}
+                            <p style="margin-top: 5px; margin-bottom: 0;">${stockText}</p>
+                            ${btnHtml}
+                        </div>
+                    `;
+                    container.innerHTML += card;
+                });
+            } catch (error) {
+                document.getElementById('products-container').innerHTML = '<p>Erreur serveur.</p>';
+            }
+        }
+
+        // Lancement immédiat
+        loadBijoux();
+
+        // ---- LOGIQUE DE LA FENÊTRE MODALE ----
+        function ouvrirModal(id) {
+            const bijou = catalogueBijoux.find(b => b.id === id);
+            if(!bijou) return;
+
+            document.getElementById('modal-title').innerText = bijou.nom;
+            
+            // Injection des images (scroll horizontal)
+            const imagesContainer = document.getElementById('modal-images');
+            imagesContainer.innerHTML = '';
+            bijou.images.forEach(imgUrl => {
+                imagesContainer.innerHTML += `<img src="${imgUrl}" alt="${bijou.nom}">`;
+            });
+
+            // Textes et prix
+            const inStock = bijou.stock > 0;
+            const stockText = inStock 
+                ? `<span style="color: #4CAF50; font-weight: bold;">En stock : ${bijou.stock}</span>`
+                : `<span style="color: #F44336; font-weight: bold;">Rupture de stock</span>`;
+                
+            const affichagePrix = bijou.reduction
+                ? `<span style="text-decoration: line-through; color: #aaa; font-size: 0.7em; margin-right: 8px;">${bijou.prixAncien} €</span>${bijou.prix} €`
+                : `${bijou.prix} €`;
+
+            document.getElementById('modal-info').innerHTML = `
+                <p style="color: #777; font-size: 1.1em; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 1px;">${bijou.type}</p>
+                <p class="price" style="font-size: 1.8em; margin: 15px 0;">${affichagePrix}</p>
+                <p style="margin-bottom: 20px;">${stockText}</p>
+            `;
+
+            // Bouton Action dans la modale
+            const actionContainer = document.getElementById('modal-action');
+            if(inStock) {
+                const nomEncodeModal = encodeURIComponent(bijou.nom);
+                actionContainer.innerHTML = `<button class="action-btn" onclick="ajouterAuPanier('${bijou.id}', '${nomEncodeModal}', ${bijou.prix}, ${bijou.stock}); fermerModal();">Ajouter au panier</button>`;
+            } else {
+                actionContainer.innerHTML = `<button class="disabled-btn" disabled>Épuisé</button>`;
+            }
+
+            // Affichage avec animation
+            const modal = document.getElementById('product-modal');
+            modal.style.display = 'flex';
+            setTimeout(() => modal.classList.add('show'), 10);
+            
+            // Bloque le scroll de la page principale en arrière-plan
+            document.body.style.overflow = 'hidden';
+        }
+
+        function fermerModal() {
+            const modal = document.getElementById('product-modal');
+            modal.classList.remove('show');
+            setTimeout(() => {
+                modal.style.display = 'none';
+                document.body.style.overflow = 'auto'; // Rétablit le scroll
+            }, 300);
+        }
+
+        // Fermer la modale si on clique à l'extérieur (dans la zone grise)
+        window.onclick = function(event) {
+            const modal = document.getElementById('product-modal');
+            if (event.target === modal) {
+                fermerModal();
+            }
+        }
+    </script>
+</body>
+</html>

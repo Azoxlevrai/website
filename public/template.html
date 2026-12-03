@@ -1,0 +1,59 @@
+<!-- Ce fichier n'est pas fait pour être affiché directement. 
+     Il sert de bibliothèque de composants pour les autres pages. -->
+
+<template id="site-header">
+    <style>
+        header { background-color: #ffffff; border-bottom: 1px solid #eaeaea; font-family: 'Segoe UI', sans-serif;}
+        .header-content { display: flex; justify-content: space-between; align-items: center; max-width: 1200px; margin: 0 auto; padding: 15px 20px; flex-wrap: wrap;}
+        header h1 { margin: 0; color: #c5a059; font-size: 2.2em; }
+        nav { display: flex; align-items: center; gap: 20px; }
+        nav a { text-decoration: none; color: #555; text-transform: uppercase; font-size: 0.9em; letter-spacing: 1px; transition: color 0.2s;}
+        nav a:hover { color: #c5a059; }
+        
+        /* Bouton panier bien visible */
+        .cart-btn { background-color: #333; color: white !important; padding: 10px 20px; border-radius: 25px; font-weight: bold; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1); transition: transform 0.2s, background-color 0.2s; display: flex; align-items: center; gap: 8px;}
+        .cart-btn:hover { background-color: #c5a059; transform: scale(1.05); color: white !important;}
+        
+        /* Responsive Mobile */
+        @media (max-width: 600px) {
+            .header-content { flex-direction: column; gap: 15px; }
+            nav { flex-wrap: wrap; justify-content: center; width: 100%; gap: 15px; }
+            .cart-btn { width: 100%; justify-content: center; margin-top: 10px;}
+        }
+    </style>
+    <header>
+        <div class="header-content">
+            <h1>Éclat</h1>
+            <nav>
+                <a href="/">Accueil</a>
+                <a href="#">Bagues</a>
+                <a href="#">Colliers</a>
+                <a href="/panier.html" class="cart-btn">
+                    🛒 Panier (<span id="cart-count">0</span>)
+                </a>
+            </nav>
+        </div>
+    </header>
+</template>
+
+<template id="site-footer">
+    <style>
+        footer { background-color: #ffffff; border-top: 1px solid #eaeaea; padding: 40px 20px 20px; color: #777; font-size: 0.9em; font-family: 'Segoe UI', sans-serif;}
+        .footer-content { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 15px; }
+        .footer-links { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
+        .footer-links a { color: #555; text-decoration: none; transition: color 0.2s; }
+        .footer-links a:hover { color: #c5a059; text-decoration: underline; }
+        .footer-copyright { margin-top: 10px; font-size: 0.85em; opacity: 0.8; }
+    </style>
+    <footer>
+        <div class="footer-content">
+            <div class="footer-links">
+                <a href="#">Politique de confidentialité</a>
+                <a href="#">Mentions légales</a>
+                <a href="#">Gestion des cookies</a>
+                <a href="#">Conditions Générales de Vente</a>
+            </div>
+            <p class="footer-copyright">&copy; 2026 Éclat Bijoux. Hébergé de manière sécurisée en HTTPS.</p>
+        </div>
+    </footer>
+</template>

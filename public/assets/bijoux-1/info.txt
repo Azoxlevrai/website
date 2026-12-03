@@ -1,0 +1,5 @@
+Nom: Bracelet turbo motoresse
+Prix: 1250
+Type: bracelet
+En stock:1
+Reduction: 0

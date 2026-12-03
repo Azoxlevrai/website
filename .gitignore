@@ -1,0 +1,16 @@
+# Dépendances
+node_modules/
+
+# Variables d'environnement (clés secrètes)
+.env
+
+# Certificats SSL auto-signés (régénérés au lancement)
+ssl/
+
+# Binaires
+stripe.exe
+*.exe
+
+# Fichiers système / éditeur
+.DS_Store
+Thumbs.db
